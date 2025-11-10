@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>أسرار الأثير — نموذج قاتشا</title>
+<style>
+  body{font-family: "Segoe UI", Tahoma, Arial; background: #0f1724; color:#ecf0f3; margin:0; padding:20px; direction:rtl}
+  .app{max-width:900px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center}
+  h1{margin:0;font-size:20px}
+  .panel{background:#0b1220;border:1px solid #19232f;padding:14px;border-radius:10px;margin-top:14px}
+  .currency{display:flex;gap:12px;align-items:center}
+  .btn{background:linear-gradient(180deg,#1f6feb,#1556b8);padding:10px 16px;border-radius:8px;border:none;color:white;cursor:pointer;font-weight:600}
+  .btn:active{transform:translateY(1px)}
+  .small{font-size:12px;color:#b9c6d3}
+  .results{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .card{width:150px;height:200px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#071022;border:1px solid #123047}
+  .rarity-5{box-shadow:0 0 12px rgba(255,200,0,0.20);border:1px solid rgba(255,200,0,0.6)}
+  .rarity-4{box-shadow:0 0 8px rgba(160,160,255,0.12);border:1px solid rgba(160,160,255,0.25)}
+  .rarity-3{box-shadow:0 0 6px rgba(120,200,180,0.06);border:1px solid rgba(120,200,180,0.08)}
+  .name{margin-top:8px;font-weight:700}
+  .stars{margin-top:6px;color:#ffd166}
+  .log{max-height:220px;overflow:auto;margin-top:10px;padding:8px;background:#06111a;border-radius:8px;border:1px solid #0f2a35;font-size:13px}
+  .row{display:flex;gap:10px;align-items:center}
+  .center{display:flex;justify-content:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>أسرار الأثير — نموذج قاتشا</h1>
+    <div class="small">نسخة تجريبية · عرض السحب</div>
+  </header>
+
+  <div class="panel">
+    <div class="row" style="justify-content:space-between">
+      <div class="currency">
+        <div>بلورات: <strong id="crystals">5000</strong></div>
+        <div>تذاكر: <strong id="tickets">2</strong></div>
+        <div class="small">Pity: <strong id="pityCount">0</strong></div>
+      </div>
+      <div>
+        <button class="btn" id="singleBtn">سحب واحد (160)</button>
+        <button class="btn" id="tenBtn">سحب ×10 (1600)</button>
+      </div>
+    </div>
+
+    <div class="small" style="margin-top:8px">
+      احتمالات: ★5 = 1% ، ★4 = 9% ، ★3 = 90% . نظام pity يبدأ بعد 80 سحب بدون ★5 (يزيد +2% لكل سحب).
+    </div>
+
+    <div class="results" id="results"></div>
+
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const characters = [
+    {id:1, name:"آريا الليلية", rarity:5, element:"ظلام"},
+    {id:2, name:"كارين الشمسيّة", rarity:4, element:"ضوء"},
+    {id:3, name:"تيرو العاصف", rarity:4, element:"ريح"},
+    {id:4, name:"ميّا الهادئة", rarity:3, element:"ماء"},
+    {id:5, name:"روبن الحارس", rarity:3, element:"أرض"},
+    {id:6, name:"زين الشاب", rarity:5, element:"نار"}
+  ];
+
+  let crystals = 5000;
+  let tickets = 2;
+  let pity = 0;
+  const resultsEl = document.getElementById('results');
+  const logEl = document.getElementById('log');
+  const crystalsEl = document.getElementById('crystals');
+  const ticketsEl = document.getElementById('tickets');
+  const pityEl = document.getElementById('pityCount');
+
+  const baseRates = {star5:0.01, star4:0.09, star3:0.90};
+  const PITY_START = 80;
+  const PITY_INCREASE = 0.02;
+
+  function rand(){ return Math.random(); }
+
+  function weightedRarity(currentPity){
+    let extra = 0;
+    if (currentPity >= PITY_START) {
+      extra = (currentPity - PITY_START + 1) * PITY_INCREASE;
+    }
+    const star5 = Math.min(1, baseRates.star5 + extra);
+    const star4 = baseRates.star4;
+    const star3 = Math.max(0, 1 - star5 - star4);
+    const r = rand();
+    if (r < star5) return 5;
+    if (r < star5 + star4) return 4;
+    return 3;
+  }
+
+  function chooseCharacterByRarity(r){
+    const pool = characters.filter(c => c.rarity === r);
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  function createCardHTML(char){
+    const div = document.createElement('div');
+    div.className = 'card rarity-' + char.rarity;
+    div.innerHTML = '<div style="font-size:20px">'+(char.element || '')+'</div>'
+                  + '<div class="name">'+char.name+'</div>'
+                  + '<div class="stars">'+'★'.repeat(char.rarity)+'</div>';
+    return div;
+  }
+
+  function log(text){
+    const p = document.createElement('div');
+    p.textContent = text;
+    logEl.prepend(p);
+  }
+
+  function updateUI(){
+    crystalsEl.textContent = crystals;
+    ticketsEl.textContent = tickets;
+    pityEl.textContent = pity;
+  }
+
+  function doPull(useTicket=false){
+    if (useTicket){
+      if (tickets <= 0) { alert('لا توجد تذاكر كافية'); return; }
+      tickets--;
+    } else {
+      if (crystals < 160) { alert('ليس لديك بلورات كافية'); return; }
+      crystals -= 160;
+    }
+    const rarity = weightedRarity(pity);
+    let got = chooseCharacterByRarity(rarity);
+    if (rarity === 5) pity = 0; else pity++;
+    resultsEl.innerHTML = '';
+    resultsEl.appendChild(createCardHTML(got));
+    log(`سحب واحد → ${got.name} (${'★'.repeat(got.rarity)})`);
+    updateUI();
+  }
+
+  function doTenPull(){
+    if (crystals < 1600) { alert('ليس لديك بلورات كافية لسحب ×10'); return; }
+    crystals -= 1600;
+    resultsEl.innerHTML = '';
+    let gotAny4Plus = false;
+    let ten = [];
+    for (let i=0;i<10;i++){
+      const rarity = weightedRarity(pity);
+      const got = chooseCharacterByRarity(rarity);
+      ten.push(got);
+      if (rarity>=4) gotAny4Plus = true;
+      if (rarity===5) pity = 0; else pity++;
+    }
+    if (!gotAny4Plus){
+      const replacement = chooseCharacterByRarity(4);
+      ten[9] = replacement;
+      log('ضمان ★4 تم تطبيقه في السحب ×10');
+    }
+    ten.forEach(ch => resultsEl.appendChild(createCardHTML(ch)));
+    log('سحب ×10 → ' + ten.map(t => `${t.name}(${t.rarity})`).join(' , '));
+    updateUI();
+  }
+
+  document.getElementById('singleBtn').addEventListener('click', () => {
+    if (window.event && window.event.shiftKey && tickets>0){
+      doPull(true);
+    } else {
+      doPull(false);
+    }
+  });
+  document.getElementById('tenBtn').addEventListener('click', () => {
+    doTenPull();
+  });
+
+  updateUI();
+  log('مرحباً! استخدم زر "سحب واحد" أو "سحب ×10". اضغط Shift+سحب واحد لاستخدام تذكرة إن وجدت.');
+})();
+</script>
+</body>
+</html>

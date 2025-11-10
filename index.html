@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أسرار الأثير — القاتشا</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;direction:rtl;background:linear-gradient(180deg,#031022,#071228);color:#eaf4ff;margin:0;padding:12px}
+  .app{max-width:960px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center}
+  .panel{background:#0b1220;padding:12px;border-radius:10px;margin-top:12px}
+  .btn{background:#1f6feb;padding:10px 14px;border-radius:8px;color:#fff;border:none;cursor:pointer;font-weight:700;margin-left:6px}
+  .results{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;justify-content:center}
+  .card{width:140px;height:200px;background:rgba(255,255,255,0.02);border-radius:10px;padding:8px;display:flex;flex-direction:column;align-items:center}
+  .portrait{width:100px;height:100px;border-radius:8px;background:linear-gradient(180deg,#fff1,transparent);display:flex;align-items:center;justify-content:center}
+  .name{margin-top:8px;font-weight:800}
+  .stars{color:#ffd166;margin-top:6px}
+  .log{max-height:180px;overflow:auto;margin-top:10px;padding:8px;background:rgba(0,0,0,0.25);border-radius:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header><h1>أسرار الأثير — القاتشا (App-ready)</h1><div class="small">نسخة جاهزة للبناء</div></header>
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>بلورات: <strong id="crystals">5000</strong>  تذاكر: <strong id="tickets">2</strong>  Pity: <strong id="pityCount">0</strong></div>
+      <div><button class="btn" id="singleBtn">سحب واحد</button><button class="btn" id="tenBtn">سحب ×10</button></div>
+    </div>
+    <div class="results" id="results"></div>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+<script>
+// نسخة مبسطة من منطق القاتشا
+const chars = [
+  {name:"ليانا الأثيرية", r:5},{name:"ناريا الشمسية", r:4},{name:"هيرو الرياح", r:4},
+  {name:"ميا النقية", r:3},{name:"روبن الصالح", r:3},{name:"زين المحترق", r:5}
+];
+let crystals=5000,tickets=2,pity=0;
+const resultsEl=document.getElementById('results'); const logEl=document.getElementById('log');
+function rand(){return Math.random();}
+function pickRarity(){let extra=0;if(pity>=80) extra=(pity-80+1)*0.02; const s5=Math.min(1,0.01+extra); const s4=0.09; const r=rand(); if(r<s5) return 5; if(r<s5+s4) return 4; return 3;}
+function choose(r){const pool=chars.filter(c=>c.r===r);return pool[Math.floor(Math.random()*pool.length)]||chars[0];}
+function makeCard(c){const d=document.createElement('div');d.className='card';d.innerHTML='<div class="portrait"></div><div class="name">'+c.name+'</div><div class="stars">★'.repeat(c.r)+'</div>';return d;}
+function log(t){const p=document.createElement('div');p.textContent=t;logEl.prepend(p);}
+function update(){document.getElementById('crystals').textContent=crystals;document.getElementById('tickets').textContent=tickets;document.getElementById('pityCount').textContent=pity;}
+function pull(){ if(crystals<160){alert('بلورات غير كافية');return;} crystals-=160; const r=pickRarity(); const got=choose(r); if(r===5) pity=0; else pity++; resultsEl.innerHTML=''; resultsEl.appendChild(makeCard(got)); log('سحب واحد → '+got.name+' ('+ '★'.repeat(got.r)+')'); update(); }
+function pull10(){ if(crystals<1600){alert('بلورات غير كافية');return;} crystals-=1600; let any=false; let arr=[]; for(let i=0;i<10;i++){ const r=pickRarity(); const g=choose(r); arr.push(g); if(r>=4) any=true; if(r===5) pity=0; else pity++; } if(!any){ arr[9]=choose(4); log('ضمان ★4 تم تطبيقه'); } resultsEl.innerHTML=''; arr.forEach(a=>resultsEl.appendChild(makeCard(a))); log('سحب ×10 → '+arr.map(x=>x.name+'('+x.r+')').join(',')); update(); }
+document.getElementById('singleBtn').addEventListener('click',pull); document.getElementById('tenBtn').addEventListener('click',pull10); update();
+</script>
+</body>
+</html>
